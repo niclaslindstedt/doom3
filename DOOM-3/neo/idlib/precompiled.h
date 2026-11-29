@@ -95,6 +95,7 @@ If you have questions concerning this license or the applicable additional terms
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdint.h>			// SDL port: intptr_t
 #include <stdarg.h>
 #include <string.h>
 #include <assert.h>

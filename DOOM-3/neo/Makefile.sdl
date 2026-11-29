@@ -37,7 +37,7 @@ SDL_LIBS   := $(shell sdl2-config --libs)
 # -ffp-contract=off:    no fused multiply-add, like the original x87/SSE code
 # -std=gnu++98:         the language id's code was written for (gcc 3.3 / 4.0)
 OPT      ?= -O2 -g
-WARN      = -ferror-limit=0 -Wall -Wno-unknown-pragmas -Wno-unused -Wno-sign-compare -Wno-parentheses \
+WARN      = -Wall -Wno-unknown-pragmas -Wno-unused -Wno-sign-compare -Wno-parentheses \
             -Wno-char-subscripts -Wno-format -Wno-dangling-else -Wno-unused-result \
             -Wno-unknown-warning-option -Wno-misleading-indentation -Wno-invalid-offsetof \
             -Wno-deprecated-declarations -Wno-write-strings -Wno-switch -Wno-missing-braces \
