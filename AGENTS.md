@@ -286,6 +286,8 @@ Engine and game edits (64-bit; each marked `SDL port`):
   `snd_system.cpp`, `snd_world.cpp`: alignment arithmetic through `intptr_t`.
 - `idlib/Lib.cpp`: `USE_SDL` is little endian (color packing), `AssertFailed` uses `__builtin_trap`.
 - `idlib/containers/VectorSet.h`: `idList<type>::Append` (dependent base class lookup).
+- `idlib/precompiled.h` includes `<stdint.h>` (`intptr_t`); `tools/compilers/roqvq/codec.cpp`
+  defines the SVID `HUGE` (FLT_MAX) that modern glibc dropped.
 - `renderer/Model_lwo.cpp`, `posix_main.cpp` (DLL handles; nothing loads a DLL in this build),
   `sys_local.cpp` (DLL file name): pointer/int casts made explicit.
 
