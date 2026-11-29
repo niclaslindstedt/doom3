@@ -36,6 +36,16 @@ If you have questions concerning this license or the applicable additional terms
 
 #include <gl/gl.h>
 
+#elif defined( USE_SDL )
+
+// SDL port: the system GL 1.x header, id's glext.h for the extensions
+#define GL_GLEXT_LEGACY
+#if defined( __APPLE__ )
+#include <OpenGL/gl.h>
+#else
+#include <GL/gl.h>
+#endif
+
 #elif defined( MACOS_X )
 
 // magic flag to keep tiger gl.h from loading glext.h

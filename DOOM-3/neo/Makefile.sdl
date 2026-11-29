@@ -1,0 +1,189 @@
+# Makefile.sdl -- SDL2 build of the DOOM 3 GPL source for macOS and Linux.
+# NOT part of id's release (their Linux build used SCons: SConstruct, sys/scons/*,
+# the Mac build Xcode: sys/osx/*.xcodeproj).
+#
+#   make -f Makefile.sdl                 build-<os>/doom3 (engine + game in one binary)
+#   make -f Makefile.sdl install INSTALLDIR=..
+#                                        copy doom3 to INSTALLDIR
+#
+# The file lists are id's (sys/scons/SConscript.core, .idlib, .game), built the
+# way SCons does with "gamedll=0": the game code (game/) is linked into the
+# executable instead of being loaded as gamex86.so from the game paks.  No curl
+# (SCons "curl=0": no autodownload of paks from servers), no tools (dmap, aas
+# and roq compilers are built, as on Linux; the editors are Windows/MFC only).
+
+UNAME_S := $(shell uname -s)
+ifeq ($(UNAME_S),Darwin)
+  PLATFORM = darwin
+else
+  PLATFORM = linux
+endif
+
+B          ?= build-$(PLATFORM)
+INSTALLDIR ?= .
+CC         ?= cc
+CXX        ?= c++
+ifeq ($(origin CC),default)
+  CC = cc
+endif
+ifeq ($(origin CXX),default)
+  CXX = c++
+endif
+
+SDL_CFLAGS := $(shell sdl2-config --cflags)
+SDL_LIBS   := $(shell sdl2-config --libs)
+
+# -fno-strict-aliasing: id's code type-puns freely (SConstruct sets it too)
+# -ffp-contract=off:    no fused multiply-add, like the original x87/SSE code
+# -std=gnu++98:         the language id's code was written for (gcc 3.3 / 4.0)
+OPT      ?= -O2 -g
+WARN      = -ferror-limit=0 -Wall -Wno-unknown-pragmas -Wno-unused -Wno-sign-compare -Wno-parentheses \
+            -Wno-char-subscripts -Wno-format -Wno-dangling-else -Wno-unused-result \
+            -Wno-unknown-warning-option -Wno-misleading-indentation -Wno-invalid-offsetof \
+            -Wno-deprecated-declarations -Wno-write-strings -Wno-switch -Wno-missing-braces \
+            -Wno-strict-overflow -Wno-class-memaccess -Wno-overloaded-virtual -Wno-nontrivial-memcall \
+            -Werror=return-type
+DEFINES   = -DNDEBUG -DUSE_SDL -DID_GL_HARDLINK -DXTHREADS -DID_ENABLE_CURL=0 -DID_OPENAL=0 -DUSE_LIBC_MALLOC=1 \
+            -DID_ENFORCE_KEY=0
+COMMON    = $(OPT) -pipe -fno-strict-aliasing -ffp-contract=off -fno-common $(WARN) $(DEFINES) \
+            $(SDL_CFLAGS) -Isys/sdl/include
+CXXFLAGS_ = $(COMMON) -std=gnu++98
+CFLAGS_   = $(COMMON) -std=gnu99 -Wno-pointer-sign -Wno-strict-prototypes -Wno-deprecated-non-prototype \
+            -Wno-implicit-function-declaration -Wno-int-conversion -Wno-implicit-int
+
+ifeq ($(PLATFORM),darwin)
+  COMMON += -DGL_SILENCE_DEPRECATION
+  GL_LIBS = -framework OpenGL
+else
+  GL_LIBS = -lGL
+  ifneq ($(findstring g++,$(CXX)),)
+    CXXFLAGS_ += -fpermissive
+  endif
+endif
+
+LIBS = $(SDL_LIBS) $(GL_LIBS) -lz -lm -ldl -lpthread
+
+# ---------------------------------------------------------------------------
+# sources (lists from sys/scons/SConscript.*)
+
+IDLIB = bv/Bounds bv/Frustum bv/Sphere bv/Box geometry/DrawVert geometry/Winding2D \
+        geometry/Surface_SweptSpline geometry/Winding geometry/Surface geometry/Surface_Patch \
+        geometry/TraceModel geometry/JointTransform hashing/CRC32 hashing/MD4 hashing/MD5 \
+        math/Angles math/Lcp math/Math math/Matrix math/Ode math/Plane math/Pluecker \
+        math/Polynomial math/Quat math/Rotation math/Simd math/Simd_Generic math/Vector \
+        BitMsg LangDict Lexer Lib containers/HashIndex Dict Str Parser MapFile CmdArgs Token \
+        Base64 Timer Heap
+
+JPEG = jcapimin jccoefct jccolor jcdctmgr jchuff jcinit jcmainct jcmarker jcmaster jcomapi \
+       jcparam jcphuff jcprepct jcsample jdapimin jdapistd jdatadst jdatasrc jdcoefct jdcolor \
+       jddctmgr jdhuff jdinput jdmainct jdmarker jdmaster jdmerge jdphuff jdpostct jdsample \
+       jdtrans jerror jfdctflt jfdctfst jfdctint jidctflt jidctfst jidctint jidctred jmemmgr \
+       jmemnobs jquant1 jquant2 jutils
+
+OGG = oggsrc/bitwise oggsrc/framing vorbissrc/analysis vorbissrc/bitrate vorbissrc/block \
+      vorbissrc/codebook vorbissrc/envelope vorbissrc/floor0 vorbissrc/floor1 vorbissrc/info \
+      vorbissrc/lookup vorbissrc/lpc vorbissrc/lsp vorbissrc/mapping0 vorbissrc/mdct \
+      vorbissrc/psy vorbissrc/registry vorbissrc/res0 vorbissrc/sharedbook vorbissrc/smallft \
+      vorbissrc/synthesis vorbissrc/vorbisenc vorbissrc/vorbisfile vorbissrc/windowvb
+
+RENDERER = Cinematic GuiModel Image_files Image_init Image_load Image_process Image_program \
+           Interaction Material MegaTexture Model ModelDecal ModelManager ModelOverlay Model_beam \
+           Model_ase Model_liquid Model_lwo Model_ma Model_md3 Model_md5 Model_prt Model_sprite \
+           RenderEntity RenderSystem RenderSystem_init RenderWorld RenderWorld_demo \
+           RenderWorld_load RenderWorld_portals VertexCache cg_explicit draw_arb draw_arb2 \
+           draw_common draw_exp_stub draw_nv10 draw_nv20 draw_r200 tr_backend tr_deform tr_font \
+           tr_guisurf tr_light tr_lightrun tr_main tr_orderIndexes tr_polytope tr_render \
+           tr_rendertools tr_shadowbounds tr_stencilshadow tr_subview tr_trace tr_trisurf \
+           tr_turboshadow
+
+FRAMEWORK = CVarSystem CmdSystem Common Compressor Console DemoFile DeclAF DeclEntityDef DeclFX \
+            DeclManager DeclParticle DeclPDA DeclSkin DeclTable EditField EventLoop File \
+            FileSystem KeyInput Unzip UsercmdGen Session_menu Session async/AsyncClient \
+            async/AsyncNetwork async/AsyncServer async/MsgChannel async/NetworkSystem \
+            async/ServerScan
+
+CM = CollisionModel_contacts CollisionModel_contents CollisionModel_debug CollisionModel_files \
+     CollisionModel_load CollisionModel_rotate CollisionModel_trace CollisionModel_translate
+
+DMAP = dmap facebsp gldraw glfile leakfile map optimize output portals shadowopt3 tritjunction \
+       tritools ubrush usurface
+AAS  = AASBuild AASBuild_file AASBuild_gravity AASBuild_ledge AASBuild_merge AASCluster AASFile \
+       AASFile_optimize AASFile_sample AASReach AASFileManager Brush BrushBSP
+ROQ  = NSBitmapImageRep codec roq roqParam
+
+SOUND = snd_cache snd_decoder snd_efxfile snd_emitter snd_shader snd_system snd_wavefile snd_world
+
+UI = BindWindow ChoiceWindow DeviceContext EditWindow FieldWindow GameBearShootWindow \
+     GameBustOutWindow GameSSDWindow GuiScript ListGUI ListWindow MarkerWindow RegExp \
+     RenderWindow SimpleWindow SliderWindow UserInterface Window Winvar
+
+GAME = AF AFEntity Actor Camera Entity BrittleFracture Fx GameEdit Game_local Game_network Item \
+       IK Light Misc Mover Moveable MultiplayerGame Player PlayerIcon PlayerView Projectile Pvs \
+       SecurityCamera SmokeParticles Sound Target Trigger Weapon WorldSpawn ai/AAS ai/AAS_debug \
+       ai/AAS_pathing ai/AAS_routing ai/AI ai/AI_events ai/AI_pathing ai/AI_Vagary \
+       gamesys/DebugGraph gamesys/Class gamesys/Event gamesys/SaveGame gamesys/SysCmds \
+       gamesys/SysCvar gamesys/TypeInfo anim/Anim anim/Anim_Blend anim/Anim_Import \
+       anim/Anim_Testmodel script/Script_Compiler script/Script_Interpreter \
+       script/Script_Program script/Script_Thread physics/Clip physics/Force \
+       physics/Force_Constant physics/Force_Drag physics/Force_Field physics/Force_Spring \
+       physics/Physics physics/Physics_AF physics/Physics_Actor physics/Physics_Base \
+       physics/Physics_Monster physics/Physics_Parametric physics/Physics_Player \
+       physics/Physics_RigidBody physics/Physics_Static physics/Physics_StaticMulti physics/Push
+
+# id's posix layer is used as is; sys/sdl replaces linux/main.cpp, glimp.cpp,
+# input.cpp, sound.cpp (X11, OSS/ALSA) and the macOS Cocoa/CoreAudio layer
+SYS = sys_local posix/posix_net posix/posix_main posix/posix_signal posix/posix_threads \
+      posix/posix_input linux/stack stub/util_stub sdl/sys_sdl sdl/sdl_glimp sdl/sdl_input sdl/sdl_snd \
+      sdl/agent sdl/agent_game sdl/agent_ref
+
+OTHER = tools/guied/GEWindowWrapper_stub TypeInfo/TypeInfoGen openal/stubs \
+        tools/compilers/renderbump/renderbump
+
+CXX_SRCS = $(addprefix idlib/,$(IDLIB)) $(addprefix renderer/,$(RENDERER)) \
+           $(addprefix framework/,$(FRAMEWORK)) $(addprefix cm/,$(CM)) \
+           $(addprefix tools/compilers/dmap/,$(DMAP)) $(addprefix tools/compilers/aas/,$(AAS)) \
+           $(addprefix tools/compilers/roqvq/,$(ROQ)) $(addprefix sound/,$(SOUND)) \
+           $(addprefix ui/,$(UI)) $(addprefix sys/,$(SYS)) $(addprefix game/,$(GAME)) $(OTHER)
+C_SRCS   = $(addprefix renderer/jpeg-6/,$(JPEG)) $(addprefix sound/OggVorbis/,$(OGG))
+
+# gcc on Linux: id split these functions into their own files, built at -O1 at most
+# (bv/Frustum.cpp and dmap/optimize.cpp leave them out under __linux__)
+ifeq ($(PLATFORM),linux)
+  NOOPT_SRCS = idlib/bv/Frustum_gcc tools/compilers/dmap/optimize_gcc
+endif
+
+OBJS = $(addprefix $(B)/,$(addsuffix .o,$(CXX_SRCS) $(C_SRCS) $(NOOPT_SRCS)))
+DEPS = $(OBJS:.o=.d)
+
+all: $(B)/doom3
+
+$(B)/doom3: $(OBJS)
+	@echo "LINK $@"
+	@$(CXX) $(OPT) -o $@ $(OBJS) $(LIBS)
+
+$(B)/sound/OggVorbis/%.o: sound/OggVorbis/%.c
+	@mkdir -p $(dir $@)
+	@echo "CC   $<"
+	@$(CC) $(CFLAGS_) -Isound/OggVorbis/vorbissrc -MMD -c -o $@ $<
+
+$(B)/%.o: %.c
+	@mkdir -p $(dir $@)
+	@echo "CC   $<"
+	@$(CC) $(CFLAGS_) -MMD -c -o $@ $<
+
+$(B)/idlib/bv/Frustum_gcc.o $(B)/tools/compilers/dmap/optimize_gcc.o: OPT := $(subst -O2,-O1,$(OPT))
+
+$(B)/%.o: %.cpp
+	@mkdir -p $(dir $@)
+	@echo "CXX  $<"
+	@$(CXX) $(CXXFLAGS_) -MMD -c -o $@ $<
+
+install: all
+	cp $(B)/doom3 $(INSTALLDIR)/doom3
+
+clean:
+	rm -rf $(B)
+
+.PHONY: all install clean
+
+-include $(DEPS)

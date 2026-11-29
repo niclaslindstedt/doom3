@@ -2790,7 +2790,9 @@ typedef ptrdiff_t GLsizeiptrARB;
 #ifndef GL_ARB_shader_objects
 /* GL types for handling shader object handles and characters */
 typedef char GLcharARB;		/* native character */
+#if !defined( __APPLE__ )	// SDL port: <OpenGL/gltypes.h> already has it (void * on macOS)
 typedef unsigned int GLhandleARB;	/* shader object handle */
+#endif
 #endif
 
 #ifndef GL_NV_half_float
