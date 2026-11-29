@@ -30,6 +30,10 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "codec.h"
 
+#ifndef HUGE	// SDL port: the SVID constant (FLT_MAX), gone from modern glibc
+#define HUGE	3.40282347e+38F
+#endif
+
 float glimit( const float val ) {
 	if (val<0) return 0;
 	if (val>255) return 255;
