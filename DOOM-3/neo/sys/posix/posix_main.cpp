@@ -390,7 +390,9 @@ int Sys_DLL_Load( const char *path ) {
 	if ( !handle ) {
 		Sys_Printf( "dlopen '%s' failed: %s\n", path, dlerror() );
 	}
-	return (int)handle;
+	// SDL port: (intptr_t); an int can't hold a 64-bit handle, but nothing in this build
+	// loads a DLL (the game is linked in, the Maya importer is Windows only)
+	return (int)(intptr_t)handle;
 }
 
 /*
@@ -400,7 +402,7 @@ Sys_DLL_GetProcAddress
 */
 void* Sys_DLL_GetProcAddress( int handle, const char *sym ) {
 	const char *error;
-	void *ret = dlsym( (void *)handle, sym );
+	void *ret = dlsym( (void *)(intptr_t)handle, sym );	// SDL port: (intptr_t)
 	if ((error = dlerror()) != NULL)  {
 		Sys_Printf( "dlsym '%s' failed: %s\n", sym, error );
 	}
@@ -413,7 +415,7 @@ Sys_DLL_Unload
 =================
 */
 void Sys_DLL_Unload( int handle ) {
-	dlclose( (void *)handle );
+	dlclose( (void *)(intptr_t)handle );	// SDL port: (intptr_t)
 }
 
 /*

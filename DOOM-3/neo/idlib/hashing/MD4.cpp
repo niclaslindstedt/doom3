@@ -38,7 +38,7 @@ typedef unsigned char *POINTER;
 typedef unsigned short int UINT2;
 
 /* UINT4 defines a four byte word */
-typedef unsigned long int UINT4;
+typedef unsigned int UINT4;	// SDL port: 32 bits (was unsigned long int)
 
 /* MD4 context. */
 typedef struct {
@@ -245,7 +245,7 @@ MD4_BlockChecksum
 ===============
 */
 unsigned long MD4_BlockChecksum( const void *data, int length ) {
-	unsigned long	digest[4];
+	unsigned int	digest[4];	// SDL port: 32-bit words (was unsigned long)
 	unsigned long	val;
 	MD4_CTX			ctx;
 

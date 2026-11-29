@@ -344,7 +344,9 @@ bool idRenderSystemLocal::RegisterFont( const char *fontName, fontInfoEx_t &font
 		idStr::Copynz( outFont->name, name, sizeof( outFont->name ) );
 
 		len = fileSystem->ReadFile( name, NULL, &ftime );
-		if ( len != sizeof( fontInfo_t ) ) {
+		// SDL port: the file is the 32-bit fontInfo_t (80 byte glyphs with a 4 byte pointer);
+		// sizeof( fontInfo_t ) is larger on 64-bit.  It is read field by field below.
+		if ( len != GLYPHS_PER_FONT * 80 + 4 + 64 ) {
 			common->Warning( "RegisterFont: couldn't find font: '%s'", name );
 			return false;
 		}

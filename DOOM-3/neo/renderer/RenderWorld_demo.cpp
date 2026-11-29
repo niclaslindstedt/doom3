@@ -30,6 +30,15 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "tr_local.h"
 
+// SDL port: demos and savegames store pointers as 32-bit ints (only tested for NULL, then
+// replaced); ReadInt( (int&)ptr ) left the upper half of a 64-bit pointer uninitialized
+template<class T> static ID_INLINE bool ReadPointerBits( idFile *f, T *&p ) {
+	int v = 0;
+	bool ok = f->ReadInt( v ) != 0;
+	p = (T *)(intptr_t)v;
+	return ok;
+}
+
 //#define WRITE_GUIS
 
 typedef struct {
@@ -140,7 +149,7 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 		for ( int i = 0; i < MAX_GLOBAL_SHADER_PARMS; i++ )
 			readDemo->ReadFloat( renderView->shaderParms[i] );
 
-		if ( !readDemo->ReadInt( (int&)renderView->globalMaterial ) ) {
+		if ( !ReadPointerBits( readDemo, renderView->globalMaterial ) ) {
 			 return false;
 		 }
 												 
@@ -490,12 +499,12 @@ void	idRenderWorldLocal::ReadRenderLight( ) {
 	session->readDemo->ReadVec3( light.up );
 	session->readDemo->ReadVec3( light.start );
 	session->readDemo->ReadVec3( light.end );
-	session->readDemo->ReadInt( (int&)light.prelightModel );
+	ReadPointerBits( session->readDemo, light.prelightModel );
 	session->readDemo->ReadInt( light.lightId );
-	session->readDemo->ReadInt( (int&)light.shader );
+	ReadPointerBits( session->readDemo, light.shader );
 	for ( int i = 0; i < MAX_ENTITY_SHADER_PARMS; i++)
 		session->readDemo->ReadFloat( light.shaderParms[i] );
-	session->readDemo->ReadInt( (int&)light.referenceSound );
+	ReadPointerBits( session->readDemo, light.referenceSound );
 	if ( light.prelightModel ) {
 		light.prelightModel = renderModelManager->FindModel( session->readDemo->ReadHashString() );
 	}
@@ -631,32 +640,32 @@ void	idRenderWorldLocal::ReadRenderEntity() {
 		common->Error( "ReadRenderEntity: index < 0" );
 	}
 
-	session->readDemo->ReadInt( (int&)ent.hModel );
+	ReadPointerBits( session->readDemo, ent.hModel );
 	session->readDemo->ReadInt( ent.entityNum );
 	session->readDemo->ReadInt( ent.bodyId );
 	session->readDemo->ReadVec3( ent.bounds[0] );
 	session->readDemo->ReadVec3( ent.bounds[1] );
-	session->readDemo->ReadInt( (int&)ent.callback );
-	session->readDemo->ReadInt( (int&)ent.callbackData );
+	ReadPointerBits( session->readDemo, ent.callback );
+	ReadPointerBits( session->readDemo, ent.callbackData );
 	session->readDemo->ReadInt( ent.suppressSurfaceInViewID );
 	session->readDemo->ReadInt( ent.suppressShadowInViewID );
 	session->readDemo->ReadInt( ent.suppressShadowInLightID );
 	session->readDemo->ReadInt( ent.allowSurfaceInViewID );
 	session->readDemo->ReadVec3( ent.origin );
 	session->readDemo->ReadMat3( ent.axis );
-	session->readDemo->ReadInt( (int&)ent.customShader );
-	session->readDemo->ReadInt( (int&)ent.referenceShader );
-	session->readDemo->ReadInt( (int&)ent.customSkin );
-	session->readDemo->ReadInt( (int&)ent.referenceSound );
+	ReadPointerBits( session->readDemo, ent.customShader );
+	ReadPointerBits( session->readDemo, ent.referenceShader );
+	ReadPointerBits( session->readDemo, ent.customSkin );
+	ReadPointerBits( session->readDemo, ent.referenceSound );
 	for ( i = 0; i < MAX_ENTITY_SHADER_PARMS; i++ ) {
 		session->readDemo->ReadFloat( ent.shaderParms[i] );
 	}
 	for ( i = 0; i < MAX_RENDERENTITY_GUI; i++ ) {
-		session->readDemo->ReadInt( (int&)ent.gui[i] );
+		ReadPointerBits( session->readDemo, ent.gui[i] );
 	}
-	session->readDemo->ReadInt( (int&)ent.remoteRenderView );
+	ReadPointerBits( session->readDemo, ent.remoteRenderView );
 	session->readDemo->ReadInt( ent.numJoints );
-	session->readDemo->ReadInt( (int&)ent.joints );
+	ReadPointerBits( session->readDemo, ent.joints );
 	session->readDemo->ReadFloat( ent.modelDepthHack );
 	session->readDemo->ReadBool( ent.noSelfShadow );
 	session->readDemo->ReadBool( ent.noShadow );

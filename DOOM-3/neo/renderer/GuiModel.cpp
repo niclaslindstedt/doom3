@@ -31,6 +31,15 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "tr_local.h"
 
+// SDL port: demos and savegames store pointers as 32-bit ints (only tested for NULL, then
+// replaced); ReadInt( (int&)ptr ) left the upper half of a 64-bit pointer uninitialized
+template<class T> static ID_INLINE bool ReadPointerBits( idFile *f, T *&p ) {
+	int v = 0;
+	bool ok = f->ReadInt( v ) != 0;
+	p = (T *)(intptr_t)v;
+	return ok;
+}
+
 
 /*
 ================
@@ -140,7 +149,7 @@ void idGuiModel::ReadFromDemo( idDemoFile *demo ) {
 	for ( j = 0 ; j < i ; j++ ) {
 		guiModelSurface_t	*surf = &surfaces[j];
 		
-		demo->ReadInt( (int&)surf->material );
+		ReadPointerBits( demo, surf->material );
 		demo->ReadFloat( surf->color[0] );
 		demo->ReadFloat( surf->color[1] );
 		demo->ReadFloat( surf->color[2] );

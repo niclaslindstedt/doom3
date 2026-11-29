@@ -258,7 +258,7 @@ MD5_BlockChecksum
 ===============
 */
 unsigned long MD5_BlockChecksum( const void *data, int length ) {
-	unsigned long	digest[4];
+	unsigned int	digest[4];	// SDL port: 32-bit words (was unsigned long)
 	unsigned long	val;
 	MD5_CTX			ctx;
 

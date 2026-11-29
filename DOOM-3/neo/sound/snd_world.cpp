@@ -31,6 +31,15 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "snd_local.h"
 
+// SDL port: demos and savegames store pointers as 32-bit ints (only tested for NULL, then
+// replaced); ReadInt( (int&)ptr ) left the upper half of a 64-bit pointer uninitialized
+template<class T> static ID_INLINE bool ReadPointerBits( idFile *f, T *&p ) {
+	int v = 0;
+	bool ok = f->ReadInt( v ) != 0;
+	p = (T *)(intptr_t)v;
+	return ok;
+}
+
 /*
 ==================
 idSoundWorldLocal::Init
@@ -588,7 +597,7 @@ void idSoundWorldLocal::AVIUpdate() {
 	}
 
 	float	mix[MIXBUFFER_SAMPLES*6+16];
-	float	*mix_p = (float *)((( int)mix + 15 ) & ~15);	// SIMD align
+	float	*mix_p = (float *)((( intptr_t)mix + 15 ) & ~15);	// SIMD align	// SDL port: intptr_t (was int)
 
 	SIMDProcessor->Memset( mix_p, 0, MIXBUFFER_SAMPLES*sizeof(float)*numSpeakers );
 
@@ -1197,10 +1206,10 @@ void idSoundWorldLocal::WriteToSaveGameSoundChannel( idFile *saveGame, idSoundCh
 	saveGame->WriteInt( ch->trigger44kHzTime );
 	saveGame->WriteInt( ch->triggerGame44kHzTime );
 	WriteToSaveGameSoundShaderParams( saveGame, &ch->parms );
-	saveGame->WriteInt( (int)ch->leadinSample );
+	saveGame->WriteInt( (int)(intptr_t)ch->leadinSample );	// SDL port: (intptr_t), only tested for NULL
 	saveGame->WriteInt( ch->triggerChannel );
-	saveGame->WriteInt( (int)ch->soundShader );
-	saveGame->WriteInt( (int)ch->decoder );
+	saveGame->WriteInt( (int)(intptr_t)ch->soundShader );
+	saveGame->WriteInt( (int)(intptr_t)ch->decoder );
 	saveGame->WriteFloat(ch->diversity );
 	saveGame->WriteFloat(ch->lastVolume );
 	for (int m = 0; m < 6; m++)
@@ -1368,10 +1377,10 @@ void idSoundWorldLocal::ReadFromSaveGameSoundChannel( idFile *saveGame, idSoundC
 	saveGame->ReadInt( ch->trigger44kHzTime );
 	saveGame->ReadInt( ch->triggerGame44kHzTime );
 	ReadFromSaveGameSoundShaderParams( saveGame, &ch->parms );
-	saveGame->ReadInt( (int&)ch->leadinSample );
+	ReadPointerBits( saveGame, ch->leadinSample );
 	saveGame->ReadInt( ch->triggerChannel );
-	saveGame->ReadInt( (int&)ch->soundShader );
-	saveGame->ReadInt( (int&)ch->decoder );
+	ReadPointerBits( saveGame, ch->soundShader );
+	ReadPointerBits( saveGame, ch->decoder );
 	saveGame->ReadFloat(ch->diversity );
 	saveGame->ReadFloat(ch->lastVolume );
 	for (int m = 0; m < 6; m++)
@@ -1713,7 +1722,7 @@ void idSoundWorldLocal::AddChannelContribution( idSoundEmitterLocal *sound, idSo
 	//
 	int offset = current44kHz - chan->trigger44kHzTime;
 	float inputSamples[MIXBUFFER_SAMPLES*2+16];
-	float *alignedInputSamples = (float *) ( ( ( (int)inputSamples ) + 15 ) & ~15 );
+	float *alignedInputSamples = (float *) ( ( ( (intptr_t)inputSamples ) + 15 ) & ~15 );	// SDL port: intptr_t (was int)
 
 	//
 	// allocate and initialize hardware source
