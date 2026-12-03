@@ -86,7 +86,17 @@ only has the assets of its own levels: spawning or giving things from later leve
 (`R_Dropsample` on a missing image), as with any incomplete data. The demo's license forbids
 redistribution, so it is never committed and CI does not use it either.
 
-Without the game or the demo (e.g. in the cloud or CI) there is nothing to run: CI only compiles.
+CI (`.github/workflows/build.yml`, job `demo-run`) runs the demo headless on ubuntu-latest:
+`make demo-data` downloads it on every run (not cached, not uploaded), then `xvfb-run` +
+`tools/agentshot.py --shareware` load `game/demo_mc_underground` and `game/demo_mars_city1` with
+Mesa's llvmpipe (software OpenGL; ARB2 path, 24/8 depth/stencil), check the JSON and upload the
+captures, JSON and logs as the `demo-captures` artifact (10-20 fps at 640x480). llvmpipe draws
+scattered black speckles on lit walls that the Apple and other GPU drivers don't: the interaction
+passes use `GL_EQUAL` depth tests against the depth prepass (`draw_common.cpp`), which needs
+position-invariant vertex programs (`OPTION ARB_position_invariant`) to match the fixed-function
+depth pass exactly. Treat llvmpipe captures as a smoke test, not a visual reference.
+
+Without the game data (e.g. in the cloud) only the demo can run.
 
 ## Build and run
 
