@@ -54,3 +54,60 @@ jobs:
 
       - name: Agent tool help
         run: python3 tools/agentshot.py -h
+
+  # Runs id's free DOOM 3 demo headless: Xvfb + Mesa (llvmpipe, software OpenGL), SDL's dummy
+  # audio driver. The demo is downloaded from id's mirror by make demo-data, like a user would;
+  # its license forbids redistribution, so it is neither cached nor uploaded. Only the captures,
+  # the JSON and the logs are kept as artifacts.
+  demo-run:
+    runs-on: ubuntu-latest
+    name: run the demo (headless)
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libsdl2-dev zlib1g-dev libgl-dev libopenal-dev \
+            xvfb xauth libgl1-mesa-dri mesa-utils
+
+      - name: Build the demo version
+        run: make demo -j4
+
+      - name: Get the demo data
+        run: make demo-data
+
+      - name: OpenGL info
+        run: xvfb-run -a -s "-screen 0 1024x768x24" glxinfo -B
+
+      - name: Load a map, fight, capture
+        run: |
+          mkdir -p shots
+          xvfb-run -a -s "-screen 0 1024x768x24" python3 tools/agentshot.py --shareware \
+            --map game/demo_mc_underground --weapon shotgun --pause --timeout 900 --out shots/mc_underground
+          xvfb-run -a -s "-screen 0 1024x768x24" python3 tools/agentshot.py --shareware \
+            --map game/demo_mars_city1 --pos -3632 -3416 192.25 --angles 10 45 0 --nohud \
+            --timeout 900 --out shots/mars_city1
+
+      - name: Check the results
+        run: |
+          python3 - <<'PY'
+          import json, os
+          for name in ("mc_underground", "mars_city1"):
+              d = json.load(open(f"shots/{name}.json"))
+              s = d["state"]
+              assert s["in_game"] and s["map"].endswith(f"demo_{name}.map"), s
+              assert d["bench"]["frames_3d"] > 0, d["bench"]
+              assert os.path.getsize(f"shots/{name}.png") > 10000
+              print(name, s["setpos"], s["weapon"], "fps", d["bench"]["fps"], s["gl_renderer"])
+          PY
+
+      - name: Upload captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-captures
+          path: |
+            shots/*.png
+            shots/*.json
+            shots/*.log
