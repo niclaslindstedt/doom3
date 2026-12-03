@@ -22,13 +22,17 @@ doom3/
   run.sh             starts ./doom3 (builds first if missing); extra args are passed through
   tools/agentshot.py automation: place player, screenshot, fps/render stats (see Agent tooling)
   tools/getdata.sh   make data: paks from an install or the CD images, plus the 1.3.1 patch paks
+  tools/getdemo.sh   make demo-data: id's free demo (demo/demo00.pk4)
   .github/workflows/build.yml  CI: compile on Linux (gcc, clang, x86_64 + aarch64) and macOS; no game data
   doom3              built executable (engine and game code in one binary)
+  doom3-demo         the demo build (make demo: ID_DEMO_BUILD, game directory demo/)
   base/              game data: local only, git-ignored, NEVER commit or publish
     pak000-004.pk4   the retail paks (1.0)
     pak005-008.pk4   the 1.3.1 patch paks (scripts, GUIs, fixes); required by this source
     DoomConfig.cfg   written by the game on quit (your settings); savegames/ screenshots/ too
     agent/           scratch cfgs and the fs_savepath of tools/agentshot.py
+  demo/              id's free demo data: local only, git-ignored (its license forbids redistribution)
+    demo00.pk4       the whole demo (1.1, 2004); agent/ as in base/
   DOOM-3/            source of https://github.com/id-Software/DOOM-3 (commit a9c49da) + SDL2 port
     neo/Makefile.sdl build file for this port (detects Darwin/Linux); output in neo/build-darwin/ or build-linux/
     neo/sys/sdl/     new SDL2 platform layer (macOS and Linux) and agent commands (all new code lives here)
@@ -67,7 +71,22 @@ from a mirror of ftp.idsoftware.com), checks its SHA-256 and extracts only `base
 There is no CD key on this machine: the build doesn't need one (`ID_ENFORCE_KEY 0`, see below);
 it only matters for internet multiplayer.
 
-Without the game (e.g. in the cloud or CI) there is nothing to run: CI only compiles.
+### The free demo
+
+`make demo-data` (`tools/getdemo.sh`) downloads id's Linux demo installer
+(`doom3-linux-1.1.1286-demo.x86.run`, 485 MB, from the same ftp.idsoftware.com mirror; or
+`DEMO_FILE=/path/to/it`), checks its SHA-256 and extracts only `demo/demo00.pk4`. `make demo` builds
+`./doom3-demo` with id's `ID_DEMO_BUILD` (SCons `TARGET_DEMO`): game directory `demo/`, the pak
+checksum check ("Running in restricted demo mode"), `endOfDemo` at the end of the last map, no
+nightmare skill. Maps: `game/demo_mars_city1`, `game/demo_mars_city2`, `game/demo_mc_underground`
+(no timedemo in the demo pak). The demo's scripts are 1.1, older than this 1.3.1 game code: the only
+incompatibility found is the weapon script field `WEAPON_NETFIRING` (see deviations). The demo pak
+only has the assets of its own levels: spawning or giving things from later levels (`give all`,
+`spawn monster_zombie_maint`) gives missing-asset warnings and can crash in image loading
+(`R_Dropsample` on a missing image), as with any incomplete data. The demo's license forbids
+redistribution, so it is never committed and CI does not use it either.
+
+Without the game or the demo (e.g. in the cloud or CI) there is nothing to run: CI only compiles.
 
 ## Build and run
 
@@ -83,6 +102,7 @@ make                                   # build ./doom3
 make CC=gcc CXX=g++                    # pick the compiler (Linux: gcc or clang)
 make run                               # build if needed, then play (fails if base/pak000.pk4 is missing)
 make run ARGS="+set r_fullscreen 0 +map game/mars_city1"
+make demo && make demo-data && make run-demo      # id's free demo
 ./run.sh +set r_mode -1 +set r_customWidth 1920 +set r_customHeight 1080
 ```
 
@@ -116,7 +136,11 @@ tools/agentshot.py --map game/alphalabs1 --pos -668 800 96.25 --angles 10 90 0 -
     --pause --bench 120 --out /tmp/d3/shot
 tools/agentshot.py --map game/mc_underground --width 1280 --height 720 --nohud --nogun --out /tmp/d3/x
 tools/agentshot.py --demo demo1 --out /tmp/d3/demo1       # timedemo fps + a capture during the demo
+tools/agentshot.py --shareware --map game/demo_mc_underground --weapon shotgun --out /tmp/d3/s
 ```
+
+`--shareware` runs `./doom3-demo` on `demo/demo00.pk4` (scratch files in `demo/agent/`); everything
+else works the same. The demo has the fists, pistol, shotgun, machinegun and flashlight.
 
 The script runs a hidden window (`--show` to see it) with silent sound (SDL's dummy audio driver;
 `--sound` for real output), with `fs_savepath` = `base/agent/home` (your DoomConfig.cfg is not read,
@@ -288,6 +312,10 @@ Engine and game edits (64-bit; each marked `SDL port`):
   `snd_system.cpp`, `snd_world.cpp`: alignment arithmetic through `intptr_t`.
 - `idlib/Lib.cpp`: `USE_SDL` is little endian (color packing), `AssertFailed` uses `__builtin_trap`.
 - `idlib/containers/VectorSet.h`: `idList<type>::Append` (dependent base class lookup).
+- Demo build only (`ID_DEMO_BUILD`): `game/Weapon.cpp` links `WEAPON_NETFIRING` only when the
+  weapon script has it (the demo's 1.1 scripts don't; it is only used for multiplayer prediction),
+  `framework/FileSystem.cpp:OSPathToRelativePath` casts `strstr` results to `char *` like the
+  non-demo code.
 - `idlib/precompiled.h` includes `<stdint.h>` (`intptr_t`); `tools/compilers/roqvq/codec.cpp`
   defines the SVID `HUGE` (FLT_MAX) that modern glibc dropped.
 - `renderer/Model_lwo.cpp`, `posix_main.cpp` (DLL handles; nothing loads a DLL in this build),

@@ -9,6 +9,8 @@ Examples
       --pause --bench 120 --out /tmp/d3/shot
   tools/agentshot.py --map game/alphalabs1 --width 1280 --height 720 --nohud --nogun --out /tmp/d3/x
   tools/agentshot.py --demo demo1 --out /tmp/d3/demo1        # timedemo benchmark (demos/demo1.demo)
+  tools/agentshot.py --shareware --map game/demo_mc_underground --weapon pistol --out /tmp/d3/s
+                                                             # id's free demo (make demo-data)
 
 Headless Linux: run under a virtual X server, e.g. xvfb-run -a tools/agentshot.py ... (Mesa llvmpipe).
 
@@ -29,7 +31,8 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENGINE = os.path.join(ROOT, "doom3")
-AGENT_DIR = os.path.join(ROOT, "base", "agent")   # cfg scratch files (exec'd as agent/*.cfg)
+GAME_DIR = os.path.join(ROOT, "base")
+AGENT_DIR = os.path.join(GAME_DIR, "agent")   # cfg scratch files (exec'd as agent/*.cfg)
 
 # name -> (entityDef for "give", weapon slot for "agent_weapon"): def/player.def def_weapon0..12
 WEAPONS = {
@@ -56,6 +59,9 @@ def parse_args():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--map", help="map to load, e.g. game/mars_city1, game/mc_underground, game/alphalabs1")
     p.add_argument("--demo", help="run a timedemo instead (e.g. demo1) and report fps")
+    p.add_argument("--shareware", action="store_true",
+                   help="use id's free demo: ./doom3-demo and demo/demo00.pk4 (make demo, make demo-data); "
+                        "maps game/demo_mars_city1, game/demo_mars_city2, game/demo_mc_underground")
     p.add_argument("--pos", nargs=3, type=float, metavar=("X", "Y", "Z"), help="player origin (feet)")
     p.add_argument("--angles", nargs=3, type=float, metavar=("PITCH", "YAW", "ROLL"), help="view angles")
     p.add_argument("--weapon", help=" ".join(WEAPONS) + " (or the slot number 0-11, or the entityDef name)")
@@ -116,9 +122,16 @@ def write_cfg(name, lines):
 
 
 def run(args):
+    global ENGINE, GAME_DIR, AGENT_DIR
+    if args.shareware:
+        ENGINE = os.path.join(ROOT, "doom3-demo")
+        GAME_DIR = os.path.join(ROOT, "demo")
+        AGENT_DIR = os.path.join(GAME_DIR, "agent")
     if not os.path.exists(ENGINE):
-        subprocess.run(["make", "-s", "-C", ROOT], check=True)
-    if not os.path.exists(os.path.join(ROOT, "base", "pak000.pk4")):
+        subprocess.run(["make", "-s", "-C", ROOT, "demo" if args.shareware else "all"], check=True)
+    if args.shareware and not os.path.exists(os.path.join(GAME_DIR, "demo00.pk4")):
+        sys.exit("demo/demo00.pk4 missing: run 'make demo-data'")
+    if not args.shareware and not os.path.exists(os.path.join(GAME_DIR, "pak000.pk4")):
         sys.exit("base/pak000.pk4 missing: run 'make data'")
     os.makedirs(AGENT_DIR, exist_ok=True)
     out = os.path.abspath(args.out)

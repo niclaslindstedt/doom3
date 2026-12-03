@@ -860,13 +860,13 @@ const char *idFileSystemLocal::OSPathToRelativePath( const char *OSPath ) {
 	// which won't match any of our drive letter based search paths
 	bool ignoreWarning = false;
 #ifdef ID_DEMO_BUILD
-	base = strstr( OSPath, BASE_GAMEDIR );	
+	base = (char *)strstr( OSPath, BASE_GAMEDIR );	// SDL port: (char *) like the non-demo code below
 	idStr tempStr = OSPath;
 	tempStr.ToLower();
 	if ( ( strstr( tempStr, "//" ) || strstr( tempStr, "w:" ) ) && strstr( tempStr, "/doom/base/") ) {
 		// will cause a warning but will load the file. ase models have
 		// hard coded doom/base/ in the material names
-		base = strstr( OSPath, "base" );
+		base = (char *)strstr( OSPath, "base" );
 		ignoreWarning = true;
 	}
 #else

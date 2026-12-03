@@ -36,6 +36,15 @@ isn't patched, takes `pak005.pk4`–`pak008.pk4` from the Mac 1.3.1 patch image
 official 1.3.1 Linux patch (checked against known SHA-256 sums). The GPL source is 1.3.1 and needs that data.
 Everything goes to `base/`, which is git-ignored.
 
+### The free demo
+
+id's DOOM 3 demo (version 1.1, 2004: Mars City and Mars City Underground) runs on its own build:
+
+    make demo-data   # downloads id's Linux demo (485 MB) and installs demo/demo00.pk4 (or DEMO_FILE=...)
+    make run-demo    # builds ./doom3-demo (id's ID_DEMO_BUILD) and starts it
+
+The demo's license forbids redistributing it: `demo/` is git-ignored like `base/`.
+
 ## Build and run
 
     make             # build ./doom3
@@ -50,6 +59,7 @@ Cmd/Alt+Enter toggles fullscreen, Cmd+Q quits on macOS, the key left of "1" open
 
     tools/agentshot.py --map game/alphalabs1 --weapon shotgun --pause --out /tmp/shot
     tools/agentshot.py --demo demo1 --out /tmp/demo1
+    tools/agentshot.py --shareware --map game/demo_mc_underground --out /tmp/shot   # the free demo
 
 This loads the map, places the player, writes `/tmp/shot.png` and `/tmp/shot.json` (fps, render
 timings, the renderer's own counters, player state). See `AGENTS.md`.

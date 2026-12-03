@@ -1,7 +1,9 @@
 # Game data: copyrighted id Software assets and your CD key. NEVER commit any of it.
-# Use `make data` to copy it from your own DOOM 3 install or CDs.
+# Use `make data` to copy it from your own DOOM 3 install or CDs, `make demo-data` for the
+# demo (its license forbids redistribution too).
 /base/
 /d3xp/
+/demo/
 *.pk4
 *.PK4
 doomkey
@@ -9,10 +11,13 @@ xpkey
 *.demo
 *.iso
 *.ISO
+*.dmg
+*.run
 
 # Build output
 build-*/
 /doom3
+/doom3-demo
 *.log
 
 .DS_Store

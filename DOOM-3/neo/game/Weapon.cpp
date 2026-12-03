@@ -390,7 +390,16 @@ void idWeapon::Restore( idRestoreGame *savefile ) {
 	WEAPON_RELOAD.LinkTo(		scriptObject, "WEAPON_RELOAD" );
 	WEAPON_NETRELOAD.LinkTo(	scriptObject, "WEAPON_NETRELOAD" );
 	WEAPON_NETENDRELOAD.LinkTo(	scriptObject, "WEAPON_NETENDRELOAD" );
+#ifdef ID_DEMO_BUILD
+	// SDL port: the demo's 1.1 weapon scripts have no WEAPON_NETFIRING (added for 1.3 multiplayer prediction)
+	if ( scriptObject.GetVariable( "WEAPON_NETFIRING", ev_boolean ) ) {
+		WEAPON_NETFIRING.LinkTo(	scriptObject, "WEAPON_NETFIRING" );
+	} else {
+		WEAPON_NETFIRING.Unlink();
+	}
+#else
 	WEAPON_NETFIRING.LinkTo(	scriptObject, "WEAPON_NETFIRING" );
+#endif
 	WEAPON_RAISEWEAPON.LinkTo(	scriptObject, "WEAPON_RAISEWEAPON" );
 	WEAPON_LOWERWEAPON.LinkTo(	scriptObject, "WEAPON_LOWERWEAPON" );
 
@@ -987,7 +996,16 @@ void idWeapon::GetWeaponDef( const char *objectname, int ammoinclip ) {
 	WEAPON_RELOAD.LinkTo(		scriptObject, "WEAPON_RELOAD" );
 	WEAPON_NETRELOAD.LinkTo(	scriptObject, "WEAPON_NETRELOAD" );
 	WEAPON_NETENDRELOAD.LinkTo(	scriptObject, "WEAPON_NETENDRELOAD" );
+#ifdef ID_DEMO_BUILD
+	// SDL port: the demo's 1.1 weapon scripts have no WEAPON_NETFIRING (added for 1.3 multiplayer prediction)
+	if ( scriptObject.GetVariable( "WEAPON_NETFIRING", ev_boolean ) ) {
+		WEAPON_NETFIRING.LinkTo(	scriptObject, "WEAPON_NETFIRING" );
+	} else {
+		WEAPON_NETFIRING.Unlink();
+	}
+#else
 	WEAPON_NETFIRING.LinkTo(	scriptObject, "WEAPON_NETFIRING" );
+#endif
 	WEAPON_RAISEWEAPON.LinkTo(	scriptObject, "WEAPON_RAISEWEAPON" );
 	WEAPON_LOWERWEAPON.LinkTo(	scriptObject, "WEAPON_LOWERWEAPON" );
 
@@ -2011,7 +2029,13 @@ void idWeapon::EnterCinematic( void ) {
 		WEAPON_RELOAD		= false;
 		WEAPON_NETRELOAD	= false;
 		WEAPON_NETENDRELOAD	= false;
+#ifdef ID_DEMO_BUILD
+		if ( WEAPON_NETFIRING.IsLinked() ) {	// SDL port: see GetWeaponDef
+			WEAPON_NETFIRING	= false;
+		}
+#else
 		WEAPON_NETFIRING	= false;
+#endif
 		WEAPON_RAISEWEAPON	= false;
 		WEAPON_LOWERWEAPON	= false;
 	}

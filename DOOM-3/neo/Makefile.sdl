@@ -5,6 +5,7 @@
 #   make -f Makefile.sdl                 build-<os>/doom3 (engine + game in one binary)
 #   make -f Makefile.sdl install INSTALLDIR=..
 #                                        copy doom3 to INSTALLDIR
+#   make -f Makefile.sdl DEMO=1 ...      the same for the demo build (doom3-demo)
 #
 # The file lists are id's (sys/scons/SConscript.core, .idlib, .game), built the
 # way SCons does with "gamedll=0": the game code (game/) is linked into the
@@ -19,7 +20,16 @@ else
   PLATFORM = linux
 endif
 
-B          ?= build-$(PLATFORM)
+# DEMO=1: the build for id's free DOOM 3 demo (SCons TARGET_DEMO: -DID_DEMO_BUILD; game
+# directory demo/ with demo00.pk4), installed as doom3-demo
+DEMO       ?= 0
+ifeq ($(DEMO),1)
+  B        ?= build-$(PLATFORM)-demo
+  EXE       = doom3-demo
+else
+  B        ?= build-$(PLATFORM)
+  EXE       = doom3
+endif
 INSTALLDIR ?= .
 CC         ?= cc
 CXX        ?= c++
@@ -45,6 +55,9 @@ WARN      = -Wall -Wno-unknown-pragmas -Wno-unused -Wno-sign-compare -Wno-parent
             -Werror=return-type
 DEFINES   = -DNDEBUG -DUSE_SDL -DID_GL_HARDLINK -DXTHREADS -DID_ENABLE_CURL=0 -DID_OPENAL=0 -DUSE_LIBC_MALLOC=1 \
             -DID_ENFORCE_KEY=0
+ifeq ($(DEMO),1)
+  DEFINES += -DID_DEMO_BUILD
+endif
 COMMON    = $(OPT) -pipe -fno-strict-aliasing -ffp-contract=off -fno-common $(WARN) $(DEFINES) \
             $(SDL_CFLAGS) -Isys/sdl/include
 CXXFLAGS_ = $(COMMON) -std=gnu++98
@@ -155,9 +168,9 @@ endif
 OBJS = $(addprefix $(B)/,$(addsuffix .o,$(CXX_SRCS) $(C_SRCS) $(NOOPT_SRCS)))
 DEPS = $(OBJS:.o=.d)
 
-all: $(B)/doom3
+all: $(B)/$(EXE)
 
-$(B)/doom3: $(OBJS)
+$(B)/$(EXE): $(OBJS)
 	@echo "LINK $@"
 	@$(CXX) $(OPT) -o $@ $(OBJS) $(LIBS)
 
@@ -179,7 +192,7 @@ $(B)/%.o: %.cpp
 	@$(CXX) $(CXXFLAGS_) -MMD -c -o $@ $<
 
 install: all
-	cp $(B)/doom3 $(INSTALLDIR)/doom3
+	cp $(B)/$(EXE) $(INSTALLDIR)/$(EXE)
 
 clean:
 	rm -rf $(B)
