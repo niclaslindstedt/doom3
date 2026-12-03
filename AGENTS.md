@@ -60,6 +60,8 @@ On this machine `~/Games/DOOM 3` holds the three retail CD images (Windows, vers
 disc 1 has `pak002.pk4`, disc 2 `pak000-001.pk4`, disc 3 `pak003-004.pk4` (in `Setup/Data/base/`;
 `game00.pk4` is the Windows game DLL and is not needed). `tools/getdata.sh` extracts them with 7z
 (macOS without 7z: hdiutil). The 1.3.1 patch paks (pak005-008) are not on the CDs: the script
+takes them from the Mac patch image `Doom3Mac1.3.1RevA.dmg` if it is in GAMEDIR (or
+`PATCH_DMG=/path/to/it`; its installer payload has identical paks), else it
 downloads id's official Linux 1.3.1 patch (`doom3-linux-1.3.1.1304.x86.run`, a makeself archive,
 from a mirror of ftp.idsoftware.com), checks its SHA-256 and extracts only `base/pak005-008.pk4`.
 There is no CD key on this machine: the build doesn't need one (`ID_ENFORCE_KEY 0`, see below);

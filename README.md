@@ -31,8 +31,9 @@ own copy of the game:
     make data GAMEDIR="/path/to/DOOM 3"   # an installed game, or a folder with the 3 CD images (.iso)
 
 `make data` reads `pak000.pk4`–`pak004.pk4` out of the CD images (or an install) and, if your copy
-isn't patched, fetches `pak005.pk4`–`pak008.pk4` from id Software's official 1.3.1 patch
-(checked against known SHA-256 sums). The GPL source is 1.3.1 and needs that data.
+isn't patched, takes `pak005.pk4`–`pak008.pk4` from the Mac 1.3.1 patch image
+(`Doom3Mac1.3.1RevA.dmg` in GAMEDIR, or `PATCH_DMG=...`) or else downloads id Software's
+official 1.3.1 Linux patch (checked against known SHA-256 sums). The GPL source is 1.3.1 and needs that data.
 Everything goes to `base/`, which is git-ignored.
 
 ## Build and run

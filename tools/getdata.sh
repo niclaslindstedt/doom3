@@ -8,9 +8,11 @@
 # (Setup/Data/base/) with 7z (on macOS without 7z the images are mounted with hdiutil).
 #
 # The GPL source is DOOM 3 1.3.1 and needs the 1.3.1 patch data (pak005-pak008: updated
-# scripts and GUIs). If GAMEDIR doesn't have them, they are taken from id Software's
-# official 1.3.1 Linux patch (doom3-linux-1.3.1.1304.x86.run, freely distributed by id),
-# downloaded from a mirror of ftp.idsoftware.com and checked against known SHA-256 sums.
+# scripts and GUIs). If GAMEDIR doesn't have them, they are taken from the Mac 1.3.1 patch
+# image (Doom3Mac1.3.1RevA.dmg) when it is in GAMEDIR (or PATCH_DMG=/path/to/it), else from
+# id Software's official 1.3.1 Linux patch (doom3-linux-1.3.1.1304.x86.run, freely distributed
+# by id), downloaded from a mirror of ftp.idsoftware.com. Both are checked against the known
+# SHA-256 sums of the paks (the two patches carry identical pak005-008).
 #
 # Everything lands in base/, which is git-ignored: game data is NEVER committed.
 set -eu
@@ -81,6 +83,38 @@ missing=""
 for n in pak005.pk4 pak006.pk4 pak007.pk4 pak008.pk4; do
 	if [ ! -f "$DEST/$n" ] || [ "$(sha256 "$DEST/$n")" != "$(expected_sha $n)" ]; then missing="$missing $n"; fi
 done
+# 3a. from id/Aspyr's Mac 1.3.1 patch image (Doom3Mac1.3.1RevA.dmg: an installer package whose
+#     payload has base/pak005-008.pk4), in GAMEDIR or given as PATCH_DMG=/path/to/file.dmg
+if [ -n "$missing" ]; then
+	for dmg in ${PATCH_DMG:+"$PATCH_DMG"} "$GAMEDIR"/*.[dD][mM][gG]; do
+		[ -f "$dmg" ] || continue
+		command -v 7z >/dev/null 2>&1 || { echo "need 7z to read $dmg"; break; }
+		echo "reading $dmg"
+		tmp=$(mktemp -d)
+		7z x -y -o"$tmp" "$dmg" '*/Archive.pax.gz' -r >/dev/null 2>&1 || true
+		pax=$(find "$tmp" -name Archive.pax.gz | head -1)
+		if [ -n "$pax" ]; then
+			mkdir "$tmp/x"
+			# the payload is an odc cpio archive (pax reads it too)
+			( cd "$tmp/x" && gunzip -c "$pax" | cpio -i -d --quiet 2>/dev/null || gunzip -c "$pax" | pax -r ) || true
+		fi
+		still=""
+		for n in $missing; do
+			f="$tmp/x/base/$n"
+			if [ -f "$f" ] && [ "$(sha256 "$f")" = "$(expected_sha $n)" ]; then
+				echo "$(basename "$dmg") -> base/$n"
+				mv "$f" "$DEST/$n"; chmod 644 "$DEST/$n"
+			else
+				still="$still $n"
+			fi
+		done
+		rm -rf "$tmp"
+		missing=$still
+		[ -n "$missing" ] || break
+	done
+fi
+
+# 3b. else download id's official Linux 1.3.1 patch
 if [ -n "$missing" ]; then
 	echo "1.3.1 patch data missing:$missing"
 	echo "downloading id Software's official 1.3.1 patch: $PATCH_URL"
